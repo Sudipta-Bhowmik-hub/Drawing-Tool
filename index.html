@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SVG Drawing Tool</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-top: 20px;
+            font-size: 2.5em;
+        }
+
+        h2 {
+            color: #34495e;
+            font-size: 2em;
+            margin: 5px 0;
+        }
+
+        h4 {
+            color: #7f8c8d;
+            font-weight: normal;
+            margin-bottom: 20px;
+        }
+
+        #toolbar {
+            background-color: white;
+            padding: 10px;
+            border-bottom: 2px solid #ccc;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        svg {
+            border: 1px solid black;
+            margin-top: 10px;
+            background-color: white;
+        }
+
+        label {
+            font-weight: bold;
+        }
+
+        button {
+            padding: 5px 15px;
+            cursor: pointer;
+            border: none;
+            background-color: #3498db;
+            color: white;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Welcome, dear user !!</h1>
+    <h2>SVG Drawing Tool</h2>
+    <h4>Hello creator! Let your imagination flow.</h4>
+
+    <div id="toolbar">
+        <label>Tool:</label>
+        <select id="tool">
+            <option value="line">Line</option>
+            <option value="rect">Rectangle</option>
+            <option value="circle">Circle</option>
+        </select>
+
+        <label>Stroke:</label>
+        <input type="color" id="strokeColor" value="#000000">
+
+        <label>Fill:</label>
+        <input type="color" id="fillColor" value="#ffffff">
+
+        <label>Stroke Width:</label>
+        <input type="number" id="strokeWidth" value="2" min="1" max="10">
+
+        <!-- New Buttons -->
+        <button id="undoBtn">Undo</button>
+        <button id="clearBtn">Clear</button>
+    </div>
+
+    <svg id="drawingArea" width="800" height="500"></svg>
+
+    <script>
+        const svg = document.getElementById("drawingArea");
+        let drawing = false, startX, startY, shape;
+        const drawnElements = [];
+
+        svg.addEventListener("mousedown", (e) => {
+            drawing = true;
+            startX = e.offsetX;
+            startY = e.offsetY;
+
+            const tool = document.getElementById("tool").value;
+            const stroke = document.getElementById("strokeColor").value;
+            const fill = document.getElementById("fillColor").value;
+            const strokeWidth = document.getElementById("strokeWidth").value;
+
+            if (tool === "line") {
+                shape = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                shape.setAttribute("x1", startX);
+                shape.setAttribute("y1", startY);
+                shape.setAttribute("x2", startX);
+                shape.setAttribute("y2", startY);
+            } else if (tool === "rect") {
+                shape = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                shape.setAttribute("x", startX);
+                shape.setAttribute("y", startY);
+                shape.setAttribute("width", 0);
+                shape.setAttribute("height", 0);
+            } else if (tool === "circle") {
+                shape = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                shape.setAttribute("cx", startX);
+                shape.setAttribute("cy", startY);
+                shape.setAttribute("r", 0);
+            }
+
+            shape.setAttribute("stroke", stroke);
+            shape.setAttribute("fill", fill);
+            shape.setAttribute("stroke-width", strokeWidth);
+            svg.appendChild(shape);
+            drawnElements.push(shape);
+        });
+
+        svg.addEventListener("mousemove", (e) => {
+            if (!drawing) return;
+            const currentX = e.offsetX;
+            const currentY = e.offsetY;
+
+            if (shape.tagName === "line") {
+                shape.setAttribute("x2", currentX);
+                shape.setAttribute("y2", currentY);
+            } else if (shape.tagName === "rect") {
+                shape.setAttribute("width", Math.abs(currentX - startX));
+                shape.setAttribute("height", Math.abs(currentY - startY));
+                shape.setAttribute("x", Math.min(currentX, startX));
+                shape.setAttribute("y", Math.min(currentY, startY));
+            } else if (shape.tagName === "circle") {
+                const radius = Math.sqrt(Math.pow(currentX - startX, 2) + Math.pow(currentY - startY, 2));
+                shape.setAttribute("r", radius);
+            }
+        });
+
+        svg.addEventListener("mouseup", () => drawing = false);
+        svg.addEventListener("mouseleave", () => drawing = false);
+
+        // Undo last shape
+        document.getElementById("undoBtn").addEventListener("click", () => {
+            if (drawnElements.length > 0) {
+                const lastShape = drawnElements.pop();
+                svg.removeChild(lastShape);
+            }
+        });
+
+        // Clear all shapes
+        document.getElementById("clearBtn").addEventListener("click", () => {
+            drawnElements.length = 0;
+            svg.innerHTML = "";
+        });
+    </script>
+
+</body>
+</html>
